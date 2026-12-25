@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Default: Dark Mode (standard Tailwind slate + emerald) */
+body {
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-100);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Light Mode: Crisp daylight sports app */
+:root[data-theme="light"] {
+  --color-slate-950: #f1f5f9;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+  --color-emerald-400: #059669;
+  --color-emerald-300: #047857;
+  --color-emerald-950: #d1fae5;
+  --color-amber-300: #b45309;
+  --color-amber-200: #92400e;
+  --color-red-300: #b91c1c;
+  --color-red-200: #991b1b;
+}
+
+:root[data-theme="light"] .text-white {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .bg-emerald-600,
+:root[data-theme="light"] .bg-red-600,
+:root[data-theme="light"] .bg-emerald-600.text-white,
+:root[data-theme="light"] .bg-red-600.text-white {
+  color: #ffffff;
+}
+
+/* Stadium Mode: Deep midnight blue + neon cyan-emerald night lights */
+:root[data-theme="stadium"] {
+  --color-slate-950: #030712;
+  --color-slate-900: #071426;
+  --color-slate-800: #0f2544;
+  --color-slate-700: #1b3a63;
+  --color-slate-400: #7ea6cc;
+  --color-slate-300: #b8d4ee;
+  --color-slate-200: #dbeafe;
+  --color-slate-100: #eff6ff;
+  --color-emerald-400: #22d3ee;
+  --color-emerald-500: #06b6d4;
+  --color-emerald-600: #0891b2;
+  --color-emerald-700: #0e7490;
+  --color-emerald-950: #082f49;
+}
+
+/* Gold Mode: Rich charcoal + championship amber-gold */
+:root[data-theme="gold"] {
+  --color-slate-950: #0c0a09;
+  --color-slate-900: #1c1917;
+  --color-slate-800: #292524;
+  --color-slate-700: #44403c;
+  --color-slate-400: #a8a29e;
+  --color-slate-300: #d6d3d1;
+  --color-slate-200: #e7e5e4;
+  --color-slate-100: #fafaf9;
+  --color-emerald-400: #fbbf24;
+  --color-emerald-500: #f59e0b;
+  --color-emerald-600: #d97706;
+  --color-emerald-700: #b45309;
+  --color-emerald-950: #451a03;
+}
