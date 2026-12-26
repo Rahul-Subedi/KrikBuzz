@@ -88,14 +88,22 @@ Additional endpoints: `GET /api/matches/:id/scorecard`, `GET/POST /api/matches/:
 
 ---
 
-## Test Logins & How to Try Everything
+## Test Logins & Quick Evaluation Guide (for Judges & Testers)
 
 | Role | Email | Password | What to test |
 | --- | --- | --- | --- |
-| **Admin** | `admin@krikbuzz.live` | Set via `ADMIN_PASSWORD` env var (local default in `.env`) | Pause/Resume/Restart simulator, `+ Bowl`, create live polls, blocked from predicting (`403`) |
-| **Fan** | Sign up with any email in the app | Any 6+ char password | Over predictions (`10/3/0`), live poll voting, realtime chat (`429` / `422`), Voice + text Ask AI |
+| **Admin** | `admin@krikbuzz.live` | `Admin@1234` | Pause/Resume/Restart simulator, `+ Bowl`, create live polls, blocked from predicting (`403`) |
+| **Fan** | Sign up with any email (e.g. `fan@test.com`) | Any 6+ char password | Over predictions (`10/3/0`), live poll voting, realtime chat (`429` / `422`), Voice + text Ask AI |
 
-> Tip: For **Admin** testing on a deployed link, use the credentials configured in the backend's `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables. Public sign-ups always receive the `fan` role enforced server-side.
+> Note: Public sign-ups are always forced to the `fan` role on the server. The admin account above is seeded automatically on server startup via `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+### Quick 60-Second Feature Walkthrough for Judges
+1. **Live Feed & Strike Rotation:** Open the app — `IND vs AUS` (`demo`) bowls every **3 seconds** with witty grounded commentary, `🏏` striker indicator, and real two-batter rotation.
+2. **Reconnect Replay:** Disconnect Wi-Fi for ~10s (badge turns **Offline**), reconnect → turns **Live** and replays every missed ball in exact `seq` order.
+3. **Predictions & Admin Polls:** Log in as a **Fan** → `Predict` tab to pick next over's runs bucket (`0-5`, `6-10`, `11+`). Log in as **Admin** to publish custom live polls and control the simulator.
+4. **Chat Guardrails:** Send 6 messages within 10s → **HTTP `429`**. Send abusive text → **HTTP `422`**.
+5. **Grounded AI Q&A:** Open `Ask AI` (or click `🎤` Voice Ask) → ask *"Who is the top scorer?"* (answers from DB) vs *"What is the weather?"* (refuses instead of hallucinating).
+6. **Bonus Polish:** Click **`🔔`** (top-right) for native browser wicket alerts, toggle the **4 themes** (`Dark / Light / Stadium / Gold`), and inspect `Squad` tab for the **15-player squads + Over-by-Over Runs Chart**.
 
 ---
 
