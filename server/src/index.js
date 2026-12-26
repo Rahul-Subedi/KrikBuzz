@@ -3,16 +3,29 @@ import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { env, validateEnv } from './config/env.js';
 import { connectDB } from './config/db.js';
+import { securityHeaders, notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import matchRoutes from './routes/matches.js';
 import User from './models/User.js';
 import { attachWebSocketHub } from './services/wsHub.js';
-import { startDemoLoop } from './services/simulator.js';
+import { startDemoLoop, stopDemoLoop } from './services/simulator.js';
+
+validateEnv();
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.use(securityHeaders);
+app.use(
+  cors({
+    origin:
+      env.CORS_ORIGIN === '*'
+        ? true
+        : env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+  })
+);
+app.use(express.json({ limit: '100kb' }));
 
 // Required contract health check
 app.get('/api/health', (req, res) => {
@@ -22,25 +35,54 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchRoutes);
 
-async function seedAdmin() {
-  const email = process.env.ADMIN_EMAIL;
-  const password = process.env.ADMIN_PASSWORD;
-  if (!email || !password) return;
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-  const exists = await User.findOne({ email: email.toLowerCase() });
+async function seedAdmin() {
+  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) return;
+
+  const exists = await User.findOne({ email: env.ADMIN_EMAIL.toLowerCase() });
   if (!exists) {
-    const passwordHash = await bcrypt.hash(password, 10);
-    await User.create({ name: 'Admin', email, passwordHash, role: 'admin' });
-    console.log(`Seeded admin user: ${email}`);
+    const passwordHash = await bcrypt.hash(env.ADMIN_PASSWORD, 10);
+    await User.create({
+      name: 'Admin',
+      email: env.ADMIN_EMAIL,
+      passwordHash,
+      role: 'admin',
+    });
+    console.log(`Seeded admin user: ${env.ADMIN_EMAIL}`);
   }
 }
 
-const PORT = process.env.PORT || 5001;
 const server = http.createServer(app);
-attachWebSocketHub(server);
+const wss = attachWebSocketHub(server);
+
+function registerGracefulShutdown() {
+  const shutdown = (signal) => {
+    console.log(`${signal} received — shutting down gracefully...`);
+    stopDemoLoop();
+    for (const client of wss.clients) {
+      client.close(1001, 'Server shutting down');
+    }
+    wss.close(() => {
+      server.close(async () => {
+        await mongoose.connection.close(false);
+        process.exit(0);
+      });
+    });
+    // Safety exit if connections hang
+    setTimeout(() => process.exit(1), 8000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 connectDB().then(async () => {
   await seedAdmin();
-  startDemoLoop(3000);
-  server.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+  startDemoLoop(env.SIMULATOR_INTERVAL_MS);
+  registerGracefulShutdown();
+  server.listen(env.PORT, () =>
+    console.log(`Server running on http://localhost:${env.PORT} (${env.NODE_ENV})`)
+  );
 });
