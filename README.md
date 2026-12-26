@@ -4,7 +4,9 @@ A real-time, mobile-first **cricket match centre with grounded AI commentary, Q&
 
 Built by **Rahul Subedi** · NIT Durgapur 2028
 
-> Deep-dive diagrams, SOLID/LLD decisions, and 100k-fan scaling blueprint: **[ARCHITECTURE.md](./ARCHITECTURE.md)**
+- **Live App (Vercel):** https://krik-buzz-rust.vercel.app
+- **Live API (Render):** https://krikbuzz-h22o.onrender.com/api/health
+- **Architecture & LLD:** [ARCHITECTURE.md](./ARCHITECTURE.md)
 
 ---
 
