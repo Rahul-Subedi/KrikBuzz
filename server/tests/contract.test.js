@@ -59,7 +59,8 @@ async function run() {
   console.log('✓ Auth signup/login');
 
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@krikbuzz.live';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@1234';
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  assert.ok(adminPassword, 'Set ADMIN_PASSWORD env var to run contract tests');
   const adminLogin = await req('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: adminEmail, password: adminPassword }),

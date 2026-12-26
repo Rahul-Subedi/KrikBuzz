@@ -96,7 +96,103 @@ sequenceDiagram
 
 ---
 
-## 5. Scaling to 100,000+ Concurrent Fans
+## 5. Data Model & Indexes
+
+```mermaid
+erDiagram
+  USER ||--o{ PREDICTION : places
+  USER ||--o{ CHATMESSAGE : sends
+  MATCH ||--o{ BALL : records
+  MATCH ||--o{ PREDICTION : scores
+  MATCH ||--o{ POLL : hosts
+  MATCH ||--o{ CHATMESSAGE : contains
+
+  USER {
+    ObjectId _id PK
+    string name
+    string email UK
+    string passwordHash
+    string role "fan | admin"
+  }
+  MATCH {
+    string matchId UK "e.g. demo"
+    string title
+    string battingTeam
+    string bowlingTeam
+    string status "live | completed"
+    int innings
+    int runs
+    int wickets
+    int legalBalls
+    string striker
+    string nonStriker
+    int lastSeq
+    int cycle
+  }
+  BALL {
+    string matchId FK
+    int seq "unique with matchId"
+    int cycle
+    int innings
+    int over
+    int ballInOver
+    bool isLegal
+    string extraType "none | wide | noball"
+    int runsBat
+    int runsExtra
+    int totalRuns
+    bool isWicket
+    string batter
+    string bowler
+    string commentary
+  }
+  PREDICTION {
+    string matchId FK
+    ObjectId userId FK
+    int innings
+    int over
+    string bucket "0-5 | 6-10 | 11+"
+    int actualRuns
+    int points "10 | 3 | 0"
+    bool scored
+  }
+  POLL {
+    string matchId FK
+    string question
+    array options "label, votes"
+    array voters "userId, optionIndex"
+  }
+  CHATMESSAGE {
+    string matchId FK
+    ObjectId userId FK
+    string userName
+    string userRole
+    string text
+  }
+```
+
+### Key Indexes
+- `User`: unique `{ email }`
+- `Match`: unique `{ matchId }`
+- `Ball`: unique compound `{ matchId: 1, seq: 1 }` (guarantees strictly monotonic, duplicate-free delivery history)
+- `Prediction`: unique compound `{ matchId: 1, userId: 1, innings: 1, over: 1 }` (prevents double predictions at the DB layer)
+
+---
+
+## 6. Key Engineering Trade-offs
+
+| Decision | Chosen Approach | Trade-off / Why |
+| --- | --- | --- |
+| **Replay source** | 200-ball in-memory ring buffer + MongoDB fallback | Sub-millisecond 50-client replay without hammering Atlas; trades tiny RAM (~50KB/match) and requires Redis Pub/Sub when scaling horizontally. |
+| **Database** | MongoDB Atlas (Mongoose) | Flexible schema for ball snapshots, nested poll options, and fast deployment; Postgres would give stricter relational joins for large analytical queries. |
+| **AI integration** | Direct Gemini REST API + deterministic grounded fallback | Zero extra SDK bloat, 4.5s timeout guard, and guaranteed zero-hallucination uptime even when an API key hits rate limits or is omitted. |
+| **Rate limiter** | In-memory sliding window map (`5 / 10s`) | Simple, fast, zero external dependency for single-node deploys; must move to Redis (`INCR`/`EXPIRE` or Lua) across multiple server instances. |
+| **Match loop reset** | 3-second result pause → auto-restart (unless admin pauses) | Keeps the `demo` match always live for evaluators while letting viewers read the match result and giving admins explicit pause/resume control. |
+| **Theme system** | Tailwind v4 CSS variable overrides (`data-theme`) | Instant 4-theme switching (`Dark`, `Light`, `Stadium`, `Gold`) with minimal CSS and zero duplicate component markup. |
+
+---
+
+## 7. Scaling to 100,000+ Concurrent Fans
 
 **What breaks first on a single node:**
 1. In-memory WebSocket fan-out (event loop serialization, file descriptors, outbound bandwidth).

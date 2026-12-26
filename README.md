@@ -88,6 +88,48 @@ Additional endpoints: `GET /api/matches/:id/scorecard`, `GET/POST /api/matches/:
 
 ---
 
+## Test Logins & How to Try Everything
+
+| Role | Email | Password | What to test |
+| --- | --- | --- | --- |
+| **Admin** | `admin@krikbuzz.live` | Set via `ADMIN_PASSWORD` env var (local default in `.env`) | Pause/Resume/Restart simulator, `+ Bowl`, create live polls, blocked from predicting (`403`) |
+| **Fan** | Sign up with any email in the app | Any 6+ char password | Over predictions (`10/3/0`), live poll voting, realtime chat (`429` / `422`), Voice + text Ask AI |
+
+> Tip: For **Admin** testing on a deployed link, use the credentials configured in the backend's `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables. Public sign-ups always receive the `fan` role enforced server-side.
+
+---
+
+## Feature Status
+
+| Requirement | Feature | Status |
+| --- | --- | --- |
+| **M1** | Auth & RBAC (`fan` / `admin` enforced server-side) | ✅ Complete |
+| **M2** | Sequenced ball feed, legal-ball overs, CRR, 15-player squads, real strike rotation | ✅ Complete |
+| **M3** | WebSocket fan-out (`<200ms` for 50 clients) + ordered reconnect replay | ✅ Complete |
+| **M4** | Over predictions (`0-5`, `6-10`, `11+`), locking, `10/3/0` scoring, leaderboard + admin polls | ✅ Complete |
+| **M5** | Realtime fan chat, `5 msgs / 10s` rate limit (`429`), abuse moderation (`422`) | ✅ Complete |
+| **M6** | Grounded non-blocking AI commentary + "Ask the match" Q&A with refusal guardrails | ✅ Complete |
+| **M7** | Responsive Phone/Tablet/Desktop UI, 4 themes, loading/empty/error states, ARIA basics | ✅ Complete |
+| **G1** | Multi-instance WS hub with Redis pub/sub | 📋 Design documented in `ARCHITECTURE.md` |
+| **G2** | AI innings summary with 3 highlights | ✅ Complete |
+| **Bonus** | Browser wicket alerts (`W`/`4`/`6` flash banner), PWA offline scorecard cache, Voice Ask, Win Probability bar, Over-by-Over Runs chart | ✅ Complete |
+
+---
+
+## AI Usage Log
+
+### Runtime AI (Inside the App)
+- **Ball-by-ball commentary** (`services/ai.js → generateCommentary`): Uses Gemini (`gemini-2.0-flash`, configurable) asynchronously so it never blocks live WebSocket delivery. Falls back to rotating grounded templates on timeout or missing key.
+- **Chat moderation** (`services/ai.js → moderateMessage`): Fast local pattern filter followed by optional Gemini `ALLOW`/`BLOCK` classification; returns HTTP `422` when blocked.
+- **"Ask the match" Q&A** (`services/ai.js → answerMatchQuestion`): Receives only structured JSON from `computeMatchStats()` (`temperature: 0.2`), refuses out-of-scope questions, and never invents numbers.
+- **Innings summary** (`services/ai.js → generateInningsSummary`): Produces 3 grounded highlights at innings end.
+
+### Development AI Assistance
+- AI coding assistance was used iteratively for boilerplate scaffolding, debugging (e.g., React StrictMode WebSocket cleanup, MongoDB `cycle` scoping, ring-buffer replay optimization), and documentation structure.
+- Every endpoint, schema, scoring rule, WebSocket replay buffer, and guardrail was reviewed, tested with automated unit + 50-client contract tests, and verified end-to-end locally.
+
+---
+
 ## Tests & Quality Checks
 
 ```bash
@@ -96,7 +138,7 @@ npm --prefix server test
 
 # Live contract + 50-client WS fan-out & reconnect replay test
 # (requires server running on http://localhost:5001)
-npm --prefix server run test:contract
+ADMIN_PASSWORD=<your-admin-password> npm --prefix server run test:contract
 
 # Client build & lint
 npm --prefix client run build
